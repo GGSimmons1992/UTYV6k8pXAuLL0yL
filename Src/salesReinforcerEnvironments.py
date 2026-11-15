@@ -147,7 +147,7 @@ class FeatureSelectionEnv(BaseSalesEnv):
     self.action_space = spaces.Discrete(self.n_initial_features + 8)
     self.observation_space = spaces.Dict({
         "feature_mask": spaces.MultiBinary(self.n_initial_features),
-        "n_estimators": spaces.Box(low=10,high=500,shape=(1,),dtype=np.int32),
+        "n_estimators": spaces.Box(low=1,high=500,shape=(1,),dtype=np.int32),
         "max_features_idx": spaces.Discrete(len(self.max_features_options)),
         "criterion_idx": spaces.Discrete(len(self.criterion_options)),
         "max_depth": spaces.Box(low=1, high=100, shape=(1,), dtype=np.int32)
@@ -247,7 +247,7 @@ class FeatureSelectionEnv(BaseSalesEnv):
       self.n_estimators = min(self.n_estimators + 10, 500) # Cap at 500
     elif action == self.n_initial_features + 1:
       # Decrease n_estimators
-      self.n_estimators = max(self.n_estimators - 10, 10) # Min at 10
+      self.n_estimators = max(self.n_estimators - 10, 1) # Min at 1
     elif action == self.n_initial_features + 2:
       # Cycle max_features to next option
       self.max_features_idx = (self.max_features_idx + 1) % len(self.max_features_options)
