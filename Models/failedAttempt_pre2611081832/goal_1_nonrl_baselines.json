@@ -1,0 +1,453 @@
+[
+  {
+    "method": "all_features",
+    "feature_count": 161,
+    "dev_f1": 0.7311674401999286,
+    "test_f1": 0.0,
+    "selected_features": [
+      "First Contact",
+      "Last Contact",
+      "First Call",
+      "Signed up for a demo",
+      "Filled in customer survey",
+      "Did sign up to the platform",
+      "Account Manager assigned",
+      "First ContactYear",
+      "First ContactMonth",
+      "First ContactDay",
+      "Last ContactYear",
+      "Last ContactMonth",
+      "Last ContactDay",
+      "First CallYear",
+      "First CallMonth",
+      "First CallDay",
+      "Signed up for a demoYear",
+      "Signed up for a demoMonth",
+      "Signed up for a demoDay",
+      "Filled in customer surveyYear",
+      "Filled in customer surveyMonth",
+      "Filled in customer surveyDay",
+      "Did sign up to the platformYear",
+      "Did sign up to the platformMonth",
+      "Did sign up to the platformDay",
+      "Account Manager assignedYear",
+      "Account Manager assignedMonth",
+      "Account Manager assignedDay",
+      "Country_Italy",
+      "Country_UK",
+      "Country_USA",
+      "Country_Canada",
+      "Country_Sweden",
+      "Country_0",
+      "Country_Saudi Arabia",
+      "Country_France",
+      "Country_Morocco",
+      "Country_Australia",
+      "Country_Singapore",
+      "Country_South Africa",
+      "Country_Ireland",
+      "Country_Spain",
+      "Country_Germany",
+      "Country_Switzerland",
+      "Country_Czechia (Czech Republic)",
+      "Country_United Arab Emirates",
+      "Country_Brazil",
+      "Country_Qatar",
+      "Country_usa",
+      "Country_Belgium",
+      "Country_Denmark",
+      "Country_Greece",
+      "Country_Uk",
+      "Country_India",
+      "Country_Portugal",
+      "Country_Colombia",
+      "Country_Poland",
+      "Country_Tunisia",
+      "Country_Sri Lanka",
+      "Country_China",
+      "Country_Finland",
+      "Country_Mexico",
+      "Country_Norway",
+      "Country_-",
+      "Country_Netherlands",
+      "Country_Full time",
+      "Country_Kenya",
+      "Country_Nigeria",
+      "Country_Indonesia",
+      "Country_England",
+      "Country_New Zealand",
+      "Country_Egypt",
+      "Country_Japan",
+      "Country_Vietnam",
+      "Country_CA ",
+      "Country_Congo",
+      "Country_Israel",
+      "Country_Ukraine",
+      "Country_Philadelphia",
+      "Country_Austria",
+      "Country_Philippines",
+      "Country_Turkey",
+      "Country_Usa",
+      "Country_Thailand",
+      "Country_Georgia",
+      "Country_Bangladesh",
+      "Country_Luxembourg",
+      "Country_CA",
+      "Country_Iran",
+      "Country_Pakistan",
+      "Country_Czechia",
+      "Country_Malaysia",
+      "Country_Bulgaria & UK",
+      "Country_Latvia",
+      "Country_Taiwan",
+      "Country_Korea",
+      "Country_Croatia",
+      "Country_uSA",
+      "Country_Chuang",
+      "Country_Lebanon",
+      "Country_Argentina",
+      "Country_Nottingham",
+      "Country_Singapore ",
+      "Country_Algeria",
+      "Country_Rwanda",
+      "Country_canada",
+      "Country_Kuwait",
+      "Country_Serbia",
+      "Country_Hungary",
+      "Country_Central African Republic",
+      "Country_California",
+      "Country_Dubai",
+      "Country_Georgia ",
+      "Country_Russia&Ukraine",
+      "Country_Venezuela",
+      "Country_Greek",
+      "Country_Bolivia",
+      "Country_South Korea",
+      "Country_Guinea",
+      "Country_Australia ",
+      "Country_Vietnamese",
+      "Country_Bulgaria",
+      "Country_Jordan",
+      "Country_Hong Kong",
+      "Country_Peru",
+      "Country_Russia",
+      "Education_0",
+      "Education_B9",
+      "Education_B3",
+      "Education_B11",
+      "Education_B23",
+      "Education_B21",
+      "Education_B29",
+      "Education_B24",
+      "Education_B1",
+      "Education_B22",
+      "Education_B27",
+      "Education_B30",
+      "Education_B19",
+      "Education_B10",
+      "Education_B12",
+      "Education_B13",
+      "Education_B4",
+      "Education_B17",
+      "Education_B28",
+      "Education_B15",
+      "Education_B14",
+      "Education_B26",
+      "Education_B7",
+      "Education_B16",
+      "Education_B2",
+      "Education_B25",
+      "Education_B6",
+      "Education_B8",
+      "Education_B18",
+      "Education_B20",
+      "Education_B5",
+      "Status_1st message",
+      "Status_3rd message",
+      "Status_0",
+      "Status_2nd message"
+    ]
+  },
+  {
+    "method": "importance_topk",
+    "feature_count": 16,
+    "dev_f1": 0.9625989625989626,
+    "test_f1": 0.011111111111111112,
+    "selected_features": [
+      "Education_B11",
+      "Did sign up to the platformYear",
+      "Signed up for a demo",
+      "First Call",
+      "Did sign up to the platformDay",
+      "Account Manager assignedYear",
+      "Did sign up to the platform",
+      "Filled in customer surveyDay",
+      "Country_Germany",
+      "Education_B27",
+      "Status_0",
+      "Status_2nd message",
+      "Account Manager assignedDay",
+      "Education_B8",
+      "Country_Colombia",
+      "First Contact"
+    ],
+    "sweep": [
+      {
+        "k": 1,
+        "dev_f1": 0.6857253986775573
+      },
+      {
+        "k": 2,
+        "dev_f1": 0.6380368098159509
+      },
+      {
+        "k": 3,
+        "dev_f1": 0.6385264773599386
+      },
+      {
+        "k": 4,
+        "dev_f1": 0.6387715930902111
+      },
+      {
+        "k": 5,
+        "dev_f1": 0.641233140655106
+      },
+      {
+        "k": 6,
+        "dev_f1": 0.7337871730562522
+      },
+      {
+        "k": 7,
+        "dev_f1": 0.7340501792114695
+      },
+      {
+        "k": 8,
+        "dev_f1": 0.7340501792114695
+      },
+      {
+        "k": 9,
+        "dev_f1": 0.7340501792114695
+      },
+      {
+        "k": 10,
+        "dev_f1": 0.8641095890410959
+      },
+      {
+        "k": 11,
+        "dev_f1": 0.8638729115310874
+      },
+      {
+        "k": 12,
+        "dev_f1": 0.8641095890410959
+      },
+      {
+        "k": 13,
+        "dev_f1": 0.8094603597601598
+      },
+      {
+        "k": 14,
+        "dev_f1": 0.8524490416793429
+      },
+      {
+        "k": 15,
+        "dev_f1": 0.8524490416793429
+      },
+      {
+        "k": 16,
+        "dev_f1": 0.9625989625989626
+      },
+      {
+        "k": 17,
+        "dev_f1": 0.9389699315272403
+      },
+      {
+        "k": 18,
+        "dev_f1": 0.9336885731201895
+      },
+      {
+        "k": 19,
+        "dev_f1": 0.9336885731201895
+      },
+      {
+        "k": 20,
+        "dev_f1": 0.9254694835680751
+      },
+      {
+        "k": 21,
+        "dev_f1": 0.8146161582299698
+      },
+      {
+        "k": 22,
+        "dev_f1": 0.8146161582299698
+      },
+      {
+        "k": 23,
+        "dev_f1": 0.9257411212210156
+      },
+      {
+        "k": 24,
+        "dev_f1": 0.9181950509461426
+      },
+      {
+        "k": 25,
+        "dev_f1": 0.814343163538874
+      },
+      {
+        "k": 26,
+        "dev_f1": 0.9334122521456052
+      },
+      {
+        "k": 27,
+        "dev_f1": 0.81
+      },
+      {
+        "k": 28,
+        "dev_f1": 0.8137977227059612
+      },
+      {
+        "k": 29,
+        "dev_f1": 0.9589339135164536
+      },
+      {
+        "k": 30,
+        "dev_f1": 0.9334122521456052
+      },
+      {
+        "k": 31,
+        "dev_f1": 0.8140703517587939
+      },
+      {
+        "k": 32,
+        "dev_f1": 0.9334122521456052
+      },
+      {
+        "k": 33,
+        "dev_f1": 0.926829268292683
+      },
+      {
+        "k": 34,
+        "dev_f1": 0.9144679617280371
+      },
+      {
+        "k": 35,
+        "dev_f1": 0.9336885731201895
+      },
+      {
+        "k": 36,
+        "dev_f1": 0.9342417061611374
+      },
+      {
+        "k": 37,
+        "dev_f1": 0.8132530120481928
+      },
+      {
+        "k": 38,
+        "dev_f1": 0.9339650577435594
+      },
+      {
+        "k": 39,
+        "dev_f1": 0.8877005347593583
+      },
+      {
+        "k": 40,
+        "dev_f1": 0.8785803237858032
+      },
+      {
+        "k": 41,
+        "dev_f1": 0.9249266862170088
+      },
+      {
+        "k": 42,
+        "dev_f1": 0.9317577548005909
+      },
+      {
+        "k": 43,
+        "dev_f1": 0.8851944792973652
+      },
+      {
+        "k": 44,
+        "dev_f1": 0.9257411212210156
+      },
+      {
+        "k": 45,
+        "dev_f1": 0.9325842696629213
+      },
+      {
+        "k": 46,
+        "dev_f1": 0.8871424080477838
+      },
+      {
+        "k": 47,
+        "dev_f1": 0.8824265165728581
+      },
+      {
+        "k": 48,
+        "dev_f1": 0.9292869770182676
+      },
+      {
+        "k": 49,
+        "dev_f1": 0.937295690936107
+      },
+      {
+        "k": 50,
+        "dev_f1": 0.9412115786332438
+      },
+      {
+        "k": 51,
+        "dev_f1": 0.939249553305539
+      },
+      {
+        "k": 52,
+        "dev_f1": 0.8132530120481928
+      },
+      {
+        "k": 53,
+        "dev_f1": 0.9309327036599764
+      },
+      {
+        "k": 54,
+        "dev_f1": 0.8860282574568289
+      },
+      {
+        "k": 55,
+        "dev_f1": 0.7329992841803865
+      },
+      {
+        "k": 56,
+        "dev_f1": 0.9257411212210156
+      },
+      {
+        "k": 57,
+        "dev_f1": 0.8824265165728581
+      },
+      {
+        "k": 58,
+        "dev_f1": 0.9339650577435594
+      },
+      {
+        "k": 59,
+        "dev_f1": 0.8747675139491631
+      },
+      {
+        "k": 60,
+        "dev_f1": 0.9249266862170088
+      },
+      {
+        "k": 161,
+        "dev_f1": 0.8832550860719874
+      }
+    ]
+  },
+  {
+    "method": "forward_selection",
+    "feature_count": 4,
+    "dev_f1": 0.9633879781420766,
+    "test_f1": 0.010869565217391304,
+    "selected_features": [
+      "First Contact",
+      "Account Manager assigned",
+      "Status_0",
+      "Status_2nd message"
+    ]
+  }
+]
