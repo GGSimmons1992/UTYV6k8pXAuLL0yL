@@ -4,7 +4,7 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier as rf
 import pickle
-from imblearn.over_sampling import RandomOverSampler, SMOTE, SMOTENC
+from imblearn.over_sampling import RandomOverSampler, SMOTE
 from os.path import exists
 from sklearn.preprocessing import StandardScaler
 import category_encoders as ce
@@ -122,17 +122,22 @@ def processTrainData(baseName):
   yArray = df[['isSubscribed']].values.ravel()
   df = df.drop('isSubscribed',axis = 1)
 
-
   rawDF = df.copy()
   saveCSVToDrive(rawDF,f"{baseName}RawTrain.csv")
 
+  # 1. Encode and scale the training data to be completely numeric
   numericalDF,categoricalDF = separateDFBySubtype(df,baseName)
   scaledDF = scaleDF(numericalDF,baseName)
   encodedDF = encodeDF(categoricalDF,baseName)
   finalDF = pd.concat([scaledDF,encodedDF],axis=1)
-  finalDF['isSubscribed'] = yArray.reshape(-1,1)
-  saveCSVToDrive(finalDF,f"{baseName}Train.csv")
 
+  # 2. Now that data is entirely numeric, safely apply SMOTE oversampling
+  resampledX, resampledY = overSample(finalDF, yArray)
+
+  # 3. Save the final oversampled training set
+  resampledDF = pd.DataFrame(resampledX, columns=finalDF.columns)
+  resampledDF['isSubscribed'] = resampledY
+  saveCSVToDrive(resampledDF,f"{baseName}Train.csv")
 
 def transformDate(data):
   dateTimeColumns = ['First Contact','Last Contact', 'First Call', 'Signed up for a demo',
@@ -151,13 +156,9 @@ def binarizeTargetsFromDF(df):
     df.drop('Subscribed',axis=1,inplace=True)
     return df
 
-def overSample(X, y, baseName):
-    print("[Oversampling] Applying SMOTENC to the training subset...")
-    # Identify the index of columns that are categorical (not numeric)
-    categorical_features_indices = [i for i, col in enumerate(X.columns) if not np.issubdtype(X[col].dtype, np.number)]
-
-    # Set k_neighbors=2 because the minority class contains only 5 samples in the train split
-    balancer = SMOTENC(categorical_features=categorical_features_indices, k_neighbors=2, random_state=51)
+def overSample(X, y):
+    print("[Oversampling] Applying SMOTE to the processed training subset...")
+    balancer = SMOTE(random_state=51)
     resampledX, resampledy = balancer.fit_resample(X, y)
     return resampledX, resampledy
 
@@ -168,23 +169,20 @@ def splitData(baseName):
     originalYArray = originalY.values.ravel()
     originalX = df.drop('isSubscribed', axis=1)
 
-    # 1. Split into temporary train and final test sets (60/40 instead of 80/20 to keep more in evaluation sets)
+    # 1. Split into temporary train and final test sets (80/20 split as requested)
     XTempTrain, XTest, yTempTrain, yTest = train_test_split(
-        originalX, originalYArray, test_size=0.4, random_state=51, stratify=originalYArray
+        originalX, originalYArray, test_size=0.2, random_state=51, stratify=originalYArray
     )
 
-    # 2. Split temporary train further into Sub-Train and Dev/Validation sets (60/40)
+    # 2. Split temporary train further into Sub-Train and Dev/Validation sets (80/20)
     XSubTrain, XDev, ySubTrain, yDev = train_test_split(
-        XTempTrain, yTempTrain, test_size=0.4, random_state=51, stratify=yTempTrain
+        XTempTrain, yTempTrain, test_size=0.2, random_state=51, stratify=yTempTrain
     )
 
-    # 3. Apply oversampling ONLY to the Sub-Train data
-    resampledXSubTrain, resampledYSubTrain = overSample(XSubTrain, ySubTrain, baseName)
-
-    # 4. Save the three datasets
-    # Save Train (Oversampled Sub-Train)
-    train = resampledXSubTrain.copy()
-    train['isSubscribed'] = resampledYSubTrain
+    # 3. Save the three raw datasets (no oversampling yet, as data contains string categories)
+    # Save Train (Sub-Train)
+    train = XSubTrain.copy()
+    train['isSubscribed'] = ySubTrain
     saveCSVToDrive(train, f"{baseName}Train.csv")
 
     # Save Dev (Untouched Dev Set)
