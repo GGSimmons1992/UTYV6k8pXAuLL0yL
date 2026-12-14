@@ -69,21 +69,16 @@ def separateDFBySubtype(df,baseName):
 
 def encodeTestDF(categoricalDF,baseName):
   ohe = retrievePickleFileFromDrive(f"{baseName}OneHotEncoder.pkl")
-  le = retrievePickleFileFromDrive(f"{baseName}LabelEncoder.pkl")
   oheDF = ohe.transform(categoricalDF).fillna(0)
-  leDF = le.transform(categoricalDF)
-  return pd.concat([oheDF,leDF],axis=1)
+  return oheDF
 
 def encodeDF(categoricalDF,baseName):
   ohe = ce.OneHotEncoder(handle_unknown='return_nan',return_df=True,use_cat_names=True)
-  le = ce.OrdinalEncoder(return_df=True)
   oheDF = ohe.fit_transform(categoricalDF)
   oheColumns = list(oheDF.columns)
   savePickleFileToDrive(oheColumns,f"{baseName}OheColumns.pkl")
-  leDF = le.fit_transform(categoricalDF)
   savePickleFileToDrive(ohe,f"{baseName}OneHotEncoder.pkl")
-  savePickleFileToDrive(le,f"{baseName}LabelEncoder.pkl")
-  return pd.concat([oheDF,leDF],axis=1)
+  return oheDF
 
 def scaleTestDF(df,baseName):
   scaler = retrievePickleFileFromDrive(f"{baseName}Scaler.pkl")
@@ -143,15 +138,17 @@ def transformDate(data):
   dateTimeColumns = ['First Contact','Last Contact', 'First Call', 'Signed up for a demo',
                      'Filled in customer survey','Did sign up to the platform','Account Manager assigned']
   for col in dateTimeColumns:
-    data[col] = pd.to_datetime(data[col], format='%Y-%d-%m', errors='coerce')
+    data[col] = pd.to_datetime(data[col], format='%Y-%m-%d', errors='coerce')
     data[col + 'Year'] = data[col].dt.year
     data[col + 'Month'] = data[col].dt.month
+    data[col + 'MonthSin'] = np.sin(2 * np.pi * data[col].dt.month / 12)
+    data[col + 'MonthCos'] = np.cos(2 * np.pi * data[col].dt.month / 12)
     data[col + 'Day'] = data[col].dt.day
     data[col] = data[col].astype('int64')
   return data
 
 def binarizeTargetsFromDF(df):
-    df['Subscribed'] = pd.to_datetime(df['Subscribed'], format='%Y-%d-%m', errors='coerce').astype('int64')
+    df['Subscribed'] = pd.to_datetime(df['Subscribed'], format='%Y-%m-%d', errors='coerce').astype('int64')
     df['isSubscribed'] = (df['Subscribed'] > 0).astype(int)
     df.drop('Subscribed',axis=1,inplace=True)
     return df
