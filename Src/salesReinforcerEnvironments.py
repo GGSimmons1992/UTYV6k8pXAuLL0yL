@@ -14,7 +14,7 @@ import category_encoders as ce
 from sklearn.feature_selection import chi2
 from scipy.stats import spearmanr
 import json
-from sklearn.metrics import f1_score
+from sklearn.metrics import average_precision_score
 from google.colab import drive
 from gymnasium.envs.registration import register
 from gymnasium.utils.env_checker import check_env
@@ -124,62 +124,37 @@ class FeatureSelectionEnv(BaseSalesEnv):
     self.initial_criterion_idx = self.criterion_idx
     self.initial_max_depth = self.max_depth
 
-    # Penalty for adding features
-    self.feature_penalty_weight = 0.01 # Adjustable parameter
+    # Fix Random Forest hyperparameters and optimize only the feature mask.
+    self.feature_penalty_weight = 0.01
     self._score_cache = {}
     self.prev_score = 0.0
     self.best_score = 0.0
     self.best_state = None
-    # Best state across all episodes; unlike best_state it survives reset()
     self.overall_best_score = 0.0
     self.overall_best_state = None
 
-    # Define actions:
-    # 0 to n_initial_features-1: Toggle feature i
-    # n_initial_features: Increase n_estimators
-    # n_initial_features + 1: Decrease n_estimators
-    # n_initial_features + 2: Cycle max_features to next option
-    # n_initial_features + 3: Cycle max_features to previous option
-    # n_initial_features + 4: Cycle criterion to next option
-    # n_initial_features + 5: Cycle criterion to previous option
-    # n_initial_features + 6: Increase max_depth
-    # n_initial_features + 7: Decrease max_depth
-    self.action_space = spaces.Discrete(self.n_initial_features + 8)
+    # 0 to n_initial_features-1: toggle feature i
+    self.action_space = spaces.Discrete(self.n_initial_features)
     self.observation_space = spaces.Dict({
-        "feature_mask": spaces.MultiBinary(self.n_initial_features),
-        "n_estimators": spaces.Box(low=1,high=500,shape=(1,),dtype=np.int32),
-        "max_features_idx": spaces.Discrete(len(self.max_features_options)),
-        "criterion_idx": spaces.Discrete(len(self.criterion_options)),
-        "max_depth": spaces.Box(low=1, high=100, shape=(1,), dtype=np.int32)
+        "feature_mask": spaces.MultiBinary(self.n_initial_features)
     })
 
-
   def _get_observation(self):
-    return {
-        "feature_mask": self.feature_mask.copy(),
-        "n_estimators": np.array([self.n_estimators], dtype=np.int32),
-        "max_features_idx": self.max_features_idx,
-        "criterion_idx": self.criterion_idx,
-        "max_depth": np.array([self.max_depth], dtype=np.int32)
-    }
+    return {"feature_mask": self.feature_mask.copy()}
 
   def _score_state(self):
-    # Penalized F1 of the current configuration (cached; identical states recur often)
+    # Continuous, penalized average-precision score for feature-search signal.
     selected_feature_indices = np.where(self.feature_mask == 1)[0]
     if len(selected_feature_indices) == 0:
         return 0.0
-    key = (self.feature_mask.tobytes(), self.n_estimators, self.max_features_idx,
-           self.criterion_idx, self.max_depth)
+    key = self.feature_mask.tobytes()
     if key not in self._score_cache:
         self._score_cache[key] = self._fit_and_score(selected_feature_indices)
     return self._score_cache[key]
 
   def _calculate_reward(self):
-    # Potential-based reward: change in score. Returns telescope to the final score,
-    # so toggling a feature on and off earns nothing and the agent must keep improving.
     score = self._score_state()
-    reward = score - self.prev_score
-    self.prev_score = score
+    reward = float(score)
     if score > self.best_score:
         self.best_score = score
         self.best_state = self._snapshot()
@@ -189,8 +164,7 @@ class FeatureSelectionEnv(BaseSalesEnv):
     return reward
 
   def _snapshot(self):
-    return (self.feature_mask.copy(), self.n_estimators, self.max_features_idx,
-            self.criterion_idx, self.max_depth)
+    return self.feature_mask.copy()
 
   def restore_best_state(self):
     self.restore_state(self.best_state)
@@ -200,8 +174,7 @@ class FeatureSelectionEnv(BaseSalesEnv):
 
   def restore_state(self, state):
     if state is not None:
-        (self.feature_mask, self.n_estimators, self.max_features_idx,
-         self.criterion_idx, self.max_depth) = (state[0].copy(),) + state[1:]
+        self.feature_mask = state.copy()
 
   def _fit_and_score(self, selected_feature_indices):
 
@@ -226,8 +199,8 @@ class FeatureSelectionEnv(BaseSalesEnv):
     )
 
     model.fit(X_train, y_train)
-    predictions = model.predict(X_dev)
-    score = f1_score(y_dev, predictions)
+    probabilities = model.predict_proba(X_dev)[:, 1]
+    score = average_precision_score(y_dev, probabilities)
 
     # Apply penalty for the number of selected features
     score -= len(selected_feature_indices) * self.feature_penalty_weight
@@ -239,33 +212,8 @@ class FeatureSelectionEnv(BaseSalesEnv):
     terminated = False
     truncated = False
 
-    if action < self.n_initial_features:
-      # Toggle feature
+    if 0 <= action < self.n_initial_features:
       self.feature_mask[action] = 1 - self.feature_mask[action]
-    elif action == self.n_initial_features:
-      # Increase n_estimators
-      self.n_estimators = min(self.n_estimators + 10, 500) # Cap at 500
-    elif action == self.n_initial_features + 1:
-      # Decrease n_estimators
-      self.n_estimators = max(self.n_estimators - 10, 1) # Min at 1
-    elif action == self.n_initial_features + 2:
-      # Cycle max_features to next option
-      self.max_features_idx = (self.max_features_idx + 1) % len(self.max_features_options)
-    elif action == self.n_initial_features + 3:
-      # Cycle max_features to previous option
-      self.max_features_idx = (self.max_features_idx - 1 + len(self.max_features_options)) % len(self.max_features_options)
-    elif action == self.n_initial_features + 4:
-      # Cycle criterion to next option
-      self.criterion_idx = (self.criterion_idx + 1) % len(self.criterion_options)
-    elif action == self.n_initial_features + 5:
-      # Cycle criterion to previous option
-      self.criterion_idx = (self.criterion_idx - 1 + len(self.criterion_options)) % len(self.criterion_options)
-    elif action == self.n_initial_features + 6:
-      # Increase max_depth
-      self.max_depth = min(self.max_depth + 1, 100) # Cap at 100
-    elif action == self.n_initial_features + 7:
-      # Decrease max_depth
-      self.max_depth = max(self.max_depth - 1, 1) # Min at 1
 
     reward = self._calculate_reward()
 
@@ -285,10 +233,6 @@ class FeatureSelectionEnv(BaseSalesEnv):
 
     self.current_step = 0
     self.feature_mask[:] = 0
-    self.n_estimators = self.initial_n_estimators
-    self.max_features_idx = self.initial_max_features_idx
-    self.criterion_idx = self.initial_criterion_idx
-    self.max_depth = self.initial_max_depth
     self.prev_score = 0.0
     self.best_score = 0.0
     self.best_state = None
