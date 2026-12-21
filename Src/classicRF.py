@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, RandomizedSearchCV, StratifiedKFold
 from sklearn.ensemble import RandomForestClassifier as rf
 import pickle
 from imblearn.over_sampling import SMOTENC
@@ -10,7 +10,8 @@ import category_encoders as ce
 from sklearn.feature_selection import chi2
 from scipy.stats import spearmanr
 import json
-from sklearn.metrics import f1_score
+from sklearn.metrics import f1_score, average_precision_score
+from sklearn.pipeline import Pipeline
 from google.colab import drive
 
 drive.mount('/content/drive')
@@ -76,75 +77,82 @@ def adjustRange(dfColumn):
 
 
 def main():
+  print("Loading training and development data...", flush=True)
   train = dataPrep.retrieveCSVFromDrive("SalesReinforcerTrain.csv")
   dev = dataPrep.retrieveCSVFromDrive("SalesReinforcerDev.csv")
-  nColumns = len(train.columns)
-  bestDevScore = 0
 
-  possibleCriterion = ["gini","entropy","log_loss"]
-  possibleNEstimators = np.arange(5,15, 1)
-  possibleMaxDepth = np.arange(2,14,1)
-  possibleMaxFeatures = np.arange(2,8,1)
+  X_subtrain = train.drop(columns=['isSubscribed'])
+  y_subtrain = train['isSubscribed']
+  X_dev = dev.drop(columns=['isSubscribed'])
+  y_dev = dev['isSubscribed']
 
-  scoreVsHyperparameterDictionary = {
-      "criterion":[],
-      "nEstimators":[],
-      "maxDepth":[],
-      "maxFeatures":[],
-      "trainScore":[],
-      "devScore":[]
-  }
-  maxIterations = 2100
+  pipeline = Pipeline([
+      ("rf", rf(random_state=51))
+  ])
 
-  for iteration in range(maxIterations):
-    print(f"iteration: {iteration+1} of {maxIterations}")
-    criterion = np.random.choice(possibleCriterion)
-    nEstimators = np.random.choice(possibleNEstimators)
-    maxDepth = np.random.choice(possibleMaxDepth)
-    maxFeatures = np.random.choice(possibleMaxFeatures)
+  cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=51)
 
-    model = createModel(criterion, nEstimators, maxDepth, maxFeatures)
-    trainScore, devScore = trainAndTestModel(model, train, dev)
+  search = RandomizedSearchCV(
+      pipeline,
+      param_distributions={
+          "rf__n_estimators": [100, 300, 500],
+          "rf__max_depth": [5, 10, 20, None],
+          "rf__min_samples_leaf": [1, 2, 5, 10],
+          "rf__max_features": ["sqrt", 0.5, 0.75],
+          "rf__class_weight": [None, "balanced", "balanced_subsample"],
+      },
+      scoring="average_precision",
+      cv=cv,
+      n_iter=40,
+      n_jobs=-1,
+      random_state=51,
+      verbose=3,
+  )
+  print("Starting 40 candidates across 5 folds (200 fits), followed by refitting the best model...", flush=True)
+  search.fit(X_subtrain, y_subtrain)
 
-    # 1. Unconditionally track and save the overall best model to prevent losing progress
-    if (devScore >= bestDevScore):
-      bestDevScore = devScore
-      saveModelToDrive(model, "baseRandomForest.pkl")
-      print(f"-> New best model saved with dev score: {devScore:.4f} (train: {trainScore:.4f})")
+  print("Search and refit complete. Tuning the development-set threshold...", flush=True)
+  model = search.best_estimator_.named_steps["rf"]
 
-      if (trainScore >= .5) and (devScore >= .5):
-        print("🎉 Target threshold of 0.5 reached!")
+  probabilities = search.best_estimator_.predict_proba(X_dev)[:, 1]
+  thresholds = np.linspace(0.01, 0.99, 99)
+  threshold_scores = [
+      f1_score(y_dev, probabilities >= threshold)
+      for threshold in thresholds
+  ]
+  best_threshold = thresholds[np.argmax(threshold_scores)]
 
-    scoreVsHyperparameterDictionary = appendToHyperparameterDictionary(scoreVsHyperparameterDictionary,
-                                                                      criterion, nEstimators, maxDepth,
-                                                                      maxFeatures, trainScore, devScore)
-    if (iteration == (maxIterations-1)):
-      df = createSortedScoreVsHyperparameterDF(scoreVsHyperparameterDictionary)
-      display(df)
-      dataPrep.saveCSVToDrive(df,"BestHyperparameters.csv")
-      if (modelExistsInDrive("baseRandomForest.pkl")):
-        print('best model found')
-      else:
-        print('best model not found')
-      return
+  print("Threshold selected. Saving the model and results...", flush=True)
+  model.best_threshold_ = float(best_threshold)
+  saveModelToDrive(model, "baseRandomForest.pkl")
 
-    if (iteration % 10) == 9:
-      bestFiveHyperparameterGroups = createSortedScoreVsHyperparameterDF(scoreVsHyperparameterDictionary).head(5)
-      display(bestFiveHyperparameterGroups)
-      if (bestFiveHyperparameterGroups.iloc[0].devScore >= bestDevScore):
-        possibleNEstimators = adjustRange(bestFiveHyperparameterGroups['nEstimators'])
-        possibleMaxDepth = adjustRange(bestFiveHyperparameterGroups['maxDepth'])
-        possibleMaxFeatures = adjustRange(bestFiveHyperparameterGroups['maxFeatures'])
-      if (modelExistsInDrive("baseRandomForest.pkl")):
-        devSet = dataPrep.retrieveCSVFromDrive("SalesReinforcerDev.csv")
-        bestModel = retrieveModelFromDrive("baseRandomForest.pkl")
-        dev_predictions = bestModel.predict(devSet.drop(columns=['isSubscribed']))
-        current_f1 = f1_score(devSet['isSubscribed'], dev_predictions)
+  dev_predictions = probabilities >= best_threshold
+  train_predictions = model.predict(X_subtrain)
+  train_f1 = f1_score(y_subtrain, train_predictions)
+  dev_f1 = f1_score(y_dev, dev_predictions)
+  dev_average_precision = average_precision_score(y_dev, probabilities)
 
-        # Early exit only if we hit the desired high-performance threshold of 0.75
-        if current_f1 >= 0.75:
-          print(f"Target F1 met! Final dev score: {current_f1}")
-          return
+  cv_results = pd.DataFrame(search.cv_results_).sort_values(
+      by="mean_test_score", ascending=False
+  )
+  display(cv_results[[
+      "rank_test_score", "mean_test_score", "std_test_score", "params"
+  ]].head(20))
+  dataPrep.saveCSVToDrive(
+      cv_results[["rank_test_score", "mean_test_score", "std_test_score", "params"]],
+      "BestHyperparameters.csv"
+  )
+
+  print("Best parameters:", search.best_params_)
+  print(f"Best CV average precision: {search.best_score_:.6f}")
+  print(f"Tuned classification threshold: {best_threshold:.2f}")
+  print(f"Train F1: {train_f1:.6f}")
+  print(f"Dev F1: {dev_f1:.6f}")
+  print(f"Dev average precision: {dev_average_precision:.6f}")
+  print("Training complete.", flush=True)
+
+  return model, search, best_threshold
+
 
 if __name__ == "__main__":
   main()
